@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:5082
+
+### List products and their stock (book-ddd, pen and notebook are seeded)
+GET {{baseUrl}}/products
+
+### Get one product
+GET {{baseUrl}}/products/book-ddd
+
+### Add a product
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "id": "mug",
+  "name": "Coffee mug",
+  "initialQuantity": 5
+}
+
+### Restock a product
+POST {{baseUrl}}/products/mug/restock
+Content-Type: application/json
+
+{
+  "quantity": 10
+}
+
+### Development only: pretend the Order service published OrderPlaced
+POST {{baseUrl}}/dev/simulate-order-placed
+Content-Type: application/json
+
+{
+  "orderId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+  "lines": [
+    { "productId": "book-ddd", "quantity": 1 },
+    { "productId": "pen", "quantity": 3 }
+  ]
+}
+
+### Get the reservation for an order
+GET {{baseUrl}}/reservations/by-order/3f2504e0-4f89-11d3-9a0c-0305e82c3301
+
+### Health: is the process up? (no checks)
+GET {{baseUrl}}/health/live
+
+### Health: database + outbox, as JSON
+GET {{baseUrl}}/health/ready
+
+### Send your own correlation id, then search labels.CorrelationId : "my-test-1" in Kibana
+GET {{baseUrl}}/health/ready
+X-Correlation-ID: my-test-1

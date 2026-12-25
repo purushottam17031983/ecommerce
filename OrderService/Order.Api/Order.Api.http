@@ -1,0 +1,26 @@
+@baseUrl = http://localhost:5080
+
+### Place an order
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "customerId": "customer-42",
+  "lines": [
+    { "productId": "book-ddd", "quantity": 1, "unitPrice": 45.50 },
+    { "productId": "pen", "quantity": 3, "unitPrice": 2.00 }
+  ]
+}
+
+### Get an order (paste the orderId from the response above)
+GET {{baseUrl}}/orders/00000000-0000-0000-0000-000000000000
+
+### Health: is the process up? (no checks)
+GET {{baseUrl}}/health/live
+
+### Health: database + outbox, as JSON
+GET {{baseUrl}}/health/ready
+
+### Send your own correlation id, then search labels.CorrelationId : "my-test-1" in Kibana
+GET {{baseUrl}}/health/ready
+X-Correlation-ID: my-test-1

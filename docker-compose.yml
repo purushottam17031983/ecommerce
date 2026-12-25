@@ -1,0 +1,62 @@
+# Local monitoring stack for the study project: Elasticsearch (stores the logs) + Kibana (UI to search them).
+# Start:  docker compose up -d        Stop: docker compose down        Wipe the data too: docker compose down -v
+# Then open http://localhost:5601. See MONITORING.md.
+#
+# Single node, security OFF (no passwords, no TLS): fine on your own machine, never on a server.
+
+name: microservices-monitoring
+
+services:
+  elasticsearch:
+    image: elasticsearch:9.5.7
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node          # one node, no cluster discovery
+      - xpack.security.enabled=false        # no login, plain http
+      - xpack.security.enrollment.enabled=false
+      - xpack.ml.enabled=false              # machine learning is not needed and costs memory
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m      # small heap: enough for local logs, leaves memory for Kibana
+    ports:
+      - "9200:9200"                          # the services send logs here
+    volumes:
+      - esdata:/usr/share/elasticsearch/data # logs survive "docker compose down"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  kibana:
+    image: kibana:9.5.7
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - TELEMETRY_OPTIN=false
+      - TELEMETRY_ALLOWCHANGINGOPTINSTATUS=false   # hides the "usage collection" banner
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5601/api/status | grep -q '\"level\":\"available\"' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20m                    # Kibana starts slowly on an 8 GB laptop; failed checks do not count until then
+
+  # Runs once when Kibana is ready: imports the data view, saved searches and dashboard
+  # from monitoring/kibana/saved-objects.ndjson, then exits. Safe to run again (it overwrites).
+  kibana-setup:
+    image: curlimages/curl:8.24.0
+    container_name: kibana-setup
+    depends_on:
+      kibana:
+        condition: service_healthy
+    volumes:
+      - ./monitoring/kibana:/setup:ro
+    entrypoint: ["sh", "/setup/import.sh"]
+    restart: "no"
+
+volumes:
+  esdata:

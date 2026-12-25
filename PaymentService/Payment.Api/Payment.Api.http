@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:5081
+
+### Development only: pretend the Order service published OrderPlaced
+POST {{baseUrl}}/dev/simulate-order-placed
+Content-Type: application/json
+
+{
+  "orderId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+  "customerId": "customer-42",
+  "total": 51.50
+}
+
+### Get the payment for an order
+GET {{baseUrl}}/payments/by-order/3f2504e0-4f89-11d3-9a0c-0305e82c3301
+
+### Get a payment by id (paste the paymentId from a response above)
+GET {{baseUrl}}/payments/00000000-0000-0000-0000-000000000000
+
+### Health: is the process up? (no checks)
+GET {{baseUrl}}/health/live
+
+### Health: database + outbox, as JSON
+GET {{baseUrl}}/health/ready
+
+### Send your own correlation id, then search labels.CorrelationId : "my-test-1" in Kibana
+GET {{baseUrl}}/health/ready
+X-Correlation-ID: my-test-1
