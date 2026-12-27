@@ -1,0 +1,38 @@
+# Labels that the "labeler" job (workflows/require-label.yml) adds to pull requests.
+
+# --- What was changed (by file) ---
+order-service:
+  - changed-files:
+      - any-glob-to-any-file: ["OrderService/**", "tests/Order.UnitTests/**"]
+
+payment-service:
+  - changed-files:
+      - any-glob-to-any-file: ["PaymentService/**", "tests/Payment.UnitTests/**"]
+
+inventory-service:
+  - changed-files:
+      - any-glob-to-any-file: ["InventoryService/**", "tests/Inventory.UnitTests/**"]
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "Jenkinsfile"]
+
+# --- Kind of change: the four labels that the require-label check accepts ---
+# Files cannot tell a feature from a bug fix, so those two come from the branch name.
+feature:
+  - head-branch: ["^feat(ure)?[/-]"]
+
+bug:
+  - head-branch: ["^(bug|bugfix|fix|hotfix)[/-]"]
+
+# Only when every changed file is documentation.
+docs:
+  - changed-files:
+      - any-glob-to-all-files: ["{**/*.md,monitoring/screenshots/**}"]
+
+# CI-only changes, dependency updates, or a chore/, ci/ or build/ branch.
+chore:
+  - any:
+      - head-branch: ["^(chore|ci|build|dependabot)[/-]"]
+      - changed-files:
+          - any-glob-to-all-files: ["{.github/**,Jenkinsfile,.gitignore}"]
