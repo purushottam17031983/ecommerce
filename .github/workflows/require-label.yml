@@ -1,4 +1,6 @@
-# Fails a pull request that has none of the allowed labels.
+# Adds labels from .github/labeler.yml, then fails a pull request that has none of the allowed labels.
+# Both jobs live in one workflow on purpose: labels added with the built-in token do not start
+# another workflow, so a separate labeler could leave this check red.
 # The job name "require-label" is the check name to select in the "Protect main" ruleset.
 name: Require label
 
@@ -10,7 +12,24 @@ permissions:
   pull-requests: read
 
 jobs:
+  labeler:
+    # Skipped for label edits, so that a label removed by hand stays removed until the next push,
+    # and for forks, which only get a read-only token.
+    if: >-
+      github.event.action != 'labeled' && github.event.action != 'unlabeled' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # read .github/labeler.yml
+      pull-requests: write # add the labels
+      issues: write # create a label that does not exist yet
+    steps:
+      - uses: actions/labeler@v7
+
   require-label:
+    needs: labeler
+    if: ${{ !cancelled() }} # also run when the labeler was skipped or failed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

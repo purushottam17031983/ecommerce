@@ -1,0 +1,38 @@
+# Weekly pull requests for outdated packages. Small updates are grouped into one pull request.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: / # Microservices.sln, which lists every project
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [chore]
+    commit-message:
+      prefix: chore
+      include: scope # "chore(deps): ...", which passes the pr-title check
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # The services target .NET 8, so stay on the 8.x line of the packages that follow the .NET version.
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: dotnet-ef
+        update-types: ["version-update:semver-major"]
+      # Not used today. If it is added, keep it on 8.4.x.
+      - dependency-name: "MassTransit*"
+        versions: [">= 8.5.0"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [chore]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns: ["*"]

@@ -1,0 +1,30 @@
+# Marks a pull request as stale after 30 days without activity and closes it 7 days later.
+# Any comment or push resets the clock. Issues and branches are never touched.
+name: Stale pull requests
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # every day, 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write # pull request labels and comments go through the issues API
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/stale@v11
+        with:
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          days-before-pr-stale: 30
+          days-before-pr-close: 7
+          stale-pr-label: stale
+          exempt-pr-labels: keep-open
+          stale-pr-message: >-
+            No activity for 30 days. This pull request will be closed in 7 days
+            unless someone comments, pushes, or adds the `keep-open` label.
+          close-pr-message: Closed after 37 days without activity. Reopen it any time.
