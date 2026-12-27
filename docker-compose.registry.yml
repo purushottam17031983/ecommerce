@@ -1,0 +1,21 @@
+# Local container registry for this PC. Jenkins pushes the service images here (see Jenkinsfile).
+# Start:  docker compose -f docker-compose.registry.yml up -d
+# Check:  curl http://localhost:5000/v2/_catalog
+#
+# No login and no TLS, so it listens on 127.0.0.1 only: other machines cannot reach it.
+# Docker trusts localhost registries, so no "insecure-registries" setting is needed.
+
+name: local-registry
+
+services:
+  registry:
+    image: registry:2
+    container_name: local-registry
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - registry-data:/var/lib/registry   # images survive "docker compose down" (but not "down -v")
+
+volumes:
+  registry-data:

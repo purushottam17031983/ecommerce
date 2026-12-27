@@ -1,0 +1,18 @@
+# Keeps the Docker build context small, and local data and secrets out of the images.
+**/bin/
+**/obj/
+**/TestResults/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.user
+**/.env
+**/appsettings.*.local.json
+**/local.settings.json
+.git/
+.github/
+.vs/
+.claude/
+monitoring/
+tests/
+**/*.md
