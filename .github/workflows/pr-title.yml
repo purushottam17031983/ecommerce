@@ -1,0 +1,28 @@
+# Fails a pull request whose title is not in the conventional style, for example:
+#   feat: add refund endpoint     fix(order-service): handle empty cart     chore!: drop old API
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title
+        env:
+          # Passed as a variable, never pasted into the script, so a title cannot run commands.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|docs|chore|ci|test|refactor|perf|build|style|revert'
+          pattern="^($types)(\([a-zA-Z0-9._/-]+\))?!?: [^ ].*$"
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "Title is fine."
+            exit 0
+          fi
+          echo "::error::Start the title with a type, a colon and a space, such as 'feat: add refund endpoint'. Types: ${types//|/, }"
+          exit 1
