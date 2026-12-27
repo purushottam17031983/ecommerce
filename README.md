@@ -10,6 +10,7 @@ C:\Puru\Study\Microservices\2026\
   Microservices.sln           One solution. Solution folders: OrderService, PaymentService, InventoryService
   .config\dotnet-tools.json   dotnet-ef (shared by all services)
   docker-compose.yml          Elasticsearch + Kibana for logs (see MONITORING.md)
+  docker-compose.registry.yml Local container registry for the service images (see below)
   monitoring\kibana\          Kibana data view, saved searches and dashboard (imported automatically)
   OrderService\               Order.Domain, Order.Application, Order.Infrastructure, Order.Api        (port 5080)
   PaymentService\             Payment.Domain, Payment.Application, Payment.Infrastructure, Payment.Api (port 5081)
@@ -64,3 +65,20 @@ Every service logs through Serilog to the console and to Elasticsearch. Each log
 `docker compose up -d` starts Elasticsearch and Kibana; open http://localhost:5601 and the dashboard
 **Microservices overview**. Health checks: `GET /health/live` and `GET /health/ready` on each service.
 Step-by-step guide: [MONITORING.md](MONITORING.md).
+
+## Container images and the local registry
+
+Each service has a `Dockerfile`. When Jenkins builds `main` and the tests pass, it builds the three images and pushes
+them to a registry on this PC, tagged with the short git commit and `latest`. Pull requests never push images.
+
+```powershell
+docker compose -f docker-compose.registry.yml up -d              # start the registry (once; it restarts with Docker)
+curl.exe http://localhost:5000/v2/_catalog                       # list the images
+curl.exe http://localhost:5000/v2/order-service/tags/list        # list the tags of one image
+
+# run one image; inside a container "localhost" is the container itself, so Elasticsearch needs another host name
+docker run --rm -p 5080:8080 -e Elasticsearch__Url=http://host.docker.internal:9200 localhost:5000/order-service:latest
+```
+
+The registry has no login and listens on `127.0.0.1` only, so no other machine can use it. Docker Desktop must be
+running when Jenkins builds `main`, otherwise the image stages fail.
