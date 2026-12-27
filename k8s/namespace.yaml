@@ -1,0 +1,5 @@
+# Everything this project runs in Kubernetes lives in this namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ecommerce

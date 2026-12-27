@@ -82,3 +82,36 @@ docker run --rm -p 5080:8080 -e Elasticsearch__Url=http://host.docker.internal:9
 
 The registry has no login and listens on `127.0.0.1` only, so no other machine can use it. Docker Desktop must be
 running when Jenkins builds `main`, otherwise the image stages fail.
+
+## Deploying to Kubernetes
+
+After pushing the images, the same Jenkins build of `main` deploys them to the Kubernetes cluster of Docker Desktop.
+`k8s\deploy.ps1` applies the files in `k8s\` with the tag of that build, waits until the three services run and
+checks `/health/ready` on each. If one does not start, the build fails and its log shows why.
+
+**Once, before the first deploy:** Jenkins runs under its own Windows account, so give it the cluster login.
+
+```powershell
+kubectl config view --raw --minify --context docker-desktop | Out-File -Encoding ascii $env:TEMP\jenkins-kubeconfig
+```
+
+In Jenkins: **Manage Jenkins > Credentials > System > Global credentials > Add Credentials**, kind **Secret file**,
+choose that file, ID `kubeconfig`. Then delete the file; it is an administrator login for the cluster, so never commit
+it. After "Reset Kubernetes Cluster" in Docker Desktop, repeat this and replace the file in the credential.
+
+```powershell
+kubectl -n ecommerce get pods                                    # what is running
+kubectl -n ecommerce logs deployment/order-service               # logs of one service
+kubectl -n ecommerce port-forward service/order-service 5080:80  # open it on http://localhost:5080 until Ctrl+C
+kubectl -n ecommerce rollout undo deployment/order-service       # back to the previous image
+powershell -ExecutionPolicy Bypass -File k8s\deploy.ps1 -Tag latest   # deploy by hand
+kubectl delete namespace ecommerce                               # remove everything, including the databases
+```
+
+Without a Service Bus connection string the services run, but only log their events. To connect them, create the
+secret and restart the pods:
+
+```powershell
+kubectl -n ecommerce create secret generic service-bus --from-literal=ServiceBus__ConnectionString="<connection string>"
+kubectl -n ecommerce rollout restart deployment
+```

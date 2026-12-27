@@ -1,0 +1,21 @@
+# Lists the files that make up the deployment. deploy.ps1 (used by Jenkins) applies them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ecommerce
+
+resources:
+  - namespace.yaml
+  - order-service.yaml
+  - payment-service.yaml
+  - inventory-service.yaml
+
+# Settings shared by the three services. "__" in a name means a section: Elasticsearch__Enabled is
+# "Elasticsearch": { "Enabled": ... } in appsettings.json. Kustomize adds a hash of the content to the
+# ConfigMap name, so changing a value here also restarts the pods.
+configMapGenerator:
+  - name: services-config
+    literals:
+      - ASPNETCORE_ENVIRONMENT=Production
+      # Logs go to "kubectl logs". To send them to docker-compose.yml's Elasticsearch, set this to true.
+      - Elasticsearch__Enabled=false
+      - Elasticsearch__Url=http://host.docker.internal:9200

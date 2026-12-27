@@ -1,0 +1,91 @@
+# order-service: storage for its SQLite file, the pod, and a stable name inside the cluster.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: order-service-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  labels:
+    app: order-service
+spec:
+  replicas: 1 # SQLite is one file, so only one pod may use it
+  strategy:
+    type: Recreate # stop the old pod before starting the new one, for the same reason
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654 # the "app" user of the .NET images
+        runAsGroup: 1654
+        fsGroup: 1654
+      containers:
+        - name: order-service
+          image: localhost:5000/order-service:IMAGE_TAG # deploy.ps1 puts the real tag here
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: services-config
+            # Azure Service Bus connection string. Optional: without it, events are only logged.
+            - secretRef:
+                name: service-bus
+                optional: true
+          env:
+            - name: ConnectionStrings__OrdersDb
+              value: Data Source=/data/orders.db
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          # Startup: up to 2 minutes to start and update the database. Then "ready" decides
+          # whether it gets traffic, and "live" whether it is restarted.
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: order-service-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+spec:
+  selector:
+    app: order-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
