@@ -1,0 +1,33 @@
+# Fails a pull request that has none of the allowed labels.
+# The job name "require-label" is the check name to select in the "Protect main" ruleset.
+name: Require label
+
+on:
+  pull_request:
+    types: [opened, reopened, labeled, unlabeled, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  require-label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check for an allowed label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ALLOWED: feature bug docs chore
+        run: |
+          # Read the labels now, not from the event, so that a re-run sees the current ones.
+          labels=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.labels[].name')
+          for name in $ALLOWED; do
+            if grep -Fxq -- "$name" <<< "$labels"; then
+              echo "Found label: $name"
+              exit 0
+            fi
+          done
+          echo "::error::Add at least one of these labels to the pull request: $ALLOWED"
+          exit 1
